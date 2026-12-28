@@ -19,6 +19,7 @@
 <script>/* connection tools load in the background, so the page shows at once; room actions wait for NET */window.NET=Promise.all(['vendor/peerjs-1.5.4.min.js','vendor/mqtt-5.10.1.min.js'].map(function(s){return new Promise(function(r){var e=document.createElement('script');e.src=s;e.async=false;e.onload=e.onerror=function(){r()};document.head.appendChild(e)})})).then(function(){window.NET_DONE=1});</script>
 <script>/* Game Night mode: only on night links */if(/[?&]night=/.test(location.search))document.write('<script src="/night.js"><\/script>')</script>
 <script>/* end-of-game card (rating + next-game suggestions): shared file on the hub, online and local only */if(/github\.io$|^(localhost|127\.0\.0\.1)$/.test(location.hostname)){var s=document.createElement("script");s.src="/gn-end.js";document.head.appendChild(s)}</script>
+<script>/* language picked on the main page: shared file on the hub, English loads nothing */try{if(/github\.io$|^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&!/^"?(en)?"?$/.test(localStorage.getItem("gn-lang")||"")){var s=document.createElement("script");s.src="/gn-lang.js";document.head.appendChild(s)}}catch(e){}</script>
 <style>
 /* Layout: a quiz-show stage. The question big in the middle, a countdown ring, your number pad underneath; the reveal draws everyone's guess on a line with the real answer. */
 :root {
@@ -346,7 +347,7 @@ const CATS = [
   ['food', 'Food', 'أكلة'], ['job', 'Job', 'مهنة'], ['city', 'City', 'مدينة'], ['colour', 'Colour', 'لون'], ['sport', 'Sport', 'رياضة'], ['body', 'Body part', 'عضو في الجسم']
 ];
 const CAT = Object.fromEntries(CATS.map(c => [c[0], c]));
-const DEFAULT_OPTS = { lang: 'ar', cats: ['name', 'animal', 'plant', 'thing', 'country'], rounds: 5, time: 90 };
+const DEFAULT_OPTS = { lang: '', cats: ['name', 'animal', 'plant', 'thing', 'country'], rounds: 5, time: 90 };
 const ROUNDS = [3, 5, 8, 10], TIMES = [60, 90, 120, 180];
 
 const LS = (() => { try { return window.localStorage; } catch (e) { return null; } })();
@@ -359,7 +360,7 @@ const rid = () => Math.random().toString(36).slice(2, 10) + Math.random().toStri
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function fixOpts(o) {
   o = Object.assign({}, DEFAULT_OPTS, o || {});
-  o.lang = o.lang === 'en' ? 'en' : 'ar';
+  o.lang = (o.lang || getItem(LS, 'gn-lang')) === 'ar' ? 'ar' : 'en';   /* main-page language unless the host picked one */
   o.cats = (Array.isArray(o.cats) ? o.cats : []).filter(k => CAT[k]).slice(0, 8);
   if (o.cats.length < 3) o.cats = DEFAULT_OPTS.cats.slice();
   o.rounds = ROUNDS.includes(+o.rounds) ? +o.rounds : 5;
@@ -1000,6 +1001,7 @@ function openRules() {
     <li><b>STOP!</b> When all your boxes are filled you can shout STOP. Everyone else gets 5 more seconds. Or the clock runs out.</li>
     <li><b>Checking.</b> Everyone sees all the answers. Tap ✗ on an answer you think doesn't count. If more than half of the other players tap it, it scores nothing. Answers with the wrong first letter never count.</li>
     <li><b>Points.</b> 10 for a good answer nobody else had. 5 if someone else wrote the same thing. 0 for empty, wrong or voted-out answers.</li>
+    <li><b>On your own.</b> 1 point for every box you fill correctly.</li>
     <li><b>Arabic or English.</b> The host picks the language, the categories, how many letters and how long each one lasts. In Arabic, a word starting with ال still counts for the letter after it.</li>
   </ul>
   <div class="sheet-actions"><button class="btn primary" type="button" data-close>Got it</button></div>`);
